@@ -44,4 +44,7 @@ pub enum Error {
 
     #[error("Failed to read the pattern file: {0}")]
     IoError(#[from] std::io::Error),
+
+    #[error("Terminal error: {0}")]
+    Terminal(#[source] std::io::Error),
 }

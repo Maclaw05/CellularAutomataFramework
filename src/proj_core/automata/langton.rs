@@ -166,6 +166,26 @@ impl Cell for LangtonCell {
             },
         }
     }
+
+    /// Follows the pattern-file symbols: `.` `#` `^` `>` `v` `<` `N` `E` `S` `W`
+    fn next_state(&self) -> Self {
+        match self {
+            Self::NoAnt(Colour::White) => Self::NoAnt(Colour::Black),
+            Self::NoAnt(Colour::Black) => Self::single_ant(Colour::White, Direction::Up),
+            Self::Ants(colour, ants) => match ants.first() {
+                Some(&direction) if ants.len() == 1 => next_single_ant(*colour, direction),
+                _ => Self::NoAnt(*colour),
+            },
+        }
+    }
+}
+
+fn next_single_ant(colour: Colour, direction: Direction) -> LangtonCell {
+    match (colour, direction) {
+        (Colour::White, Direction::Left) => LangtonCell::single_ant(Colour::Black, Direction::Up),
+        (Colour::Black, Direction::Left) => LangtonCell::NoAnt(Colour::White),
+        (colour, direction) => LangtonCell::single_ant(colour, direction.turn_right()),
+    }
 }
 
 fn ant_symbol(colour: Colour, direction: Direction) -> char {
@@ -187,5 +207,33 @@ fn ant_count_symbol(count: usize) -> char {
         3 => '3',
         4 => '4',
         _ => '?',
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn next_variant_follows_the_pattern_file_symbols() {
+        let mut cell = LangtonCell::default();
+        let mut symbols = String::new();
+        for _ in 0..10 {
+            symbols.push(cell.convert_to_char());
+            cell = cell.next_state();
+        }
+
+        assert_eq!(symbols, ".#^>v<NESW");
+        assert_eq!(cell, LangtonCell::default());
+    }
+
+    #[test]
+    fn next_variant_of_several_ants_keeps_only_the_colour() {
+        let cell = LangtonCell::Ants(
+            Colour::Black,
+            BTreeSet::from([Direction::Up, Direction::Down]),
+        );
+
+        assert_eq!(cell.next_state(), LangtonCell::NoAnt(Colour::Black));
     }
 }

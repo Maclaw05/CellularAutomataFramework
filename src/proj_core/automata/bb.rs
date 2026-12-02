@@ -61,4 +61,24 @@ impl Cell for BBCell {
             Self::Dying => 'o',
         }
     }
+
+    fn next_state(&self) -> Self {
+        match self {
+            Self::Off => Self::On,
+            Self::On => Self::Dying,
+            Self::Dying => Self::Off,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn next_variant_goes_off_on_dying_and_back() {
+        assert_eq!(BBCell::Off.next_state(), BBCell::On);
+        assert_eq!(BBCell::On.next_state(), BBCell::Dying);
+        assert_eq!(BBCell::Dying.next_state(), BBCell::Off);
+    }
 }

@@ -79,6 +79,14 @@ impl<C: Cell> Grid<C> {
         Ok(())
     }
 
+    pub fn width(&self) -> usize {
+        self.width
+    }
+
+    pub fn height(&self) -> usize {
+        self.height
+    }
+
     pub fn get_cell_at(&self, pos: Position) -> Result<&C, Error> {
         let index = self.index_of(pos)?;
         self.cells.get(index).ok_or_else(|| self.out_of_bounds(pos))
@@ -93,6 +101,11 @@ impl<C: Cell> Grid<C> {
             }
             None => Err(self.out_of_bounds(pos)),
         }
+    }
+
+    pub fn cycle_cell_state_at(&mut self, pos: Position) -> Result<(), Error> {
+        let next = self.get_cell_at(pos)?.next_state();
+        self.set_cell_at(next, pos)
     }
 
     fn index_of(&self, pos: Position) -> Result<usize, Error> {
@@ -149,6 +162,14 @@ impl<C: Cell> Grid<C> {
             Ok(cell) => cell,
             Err(_) => &self.empty_cell,
         }
+    }
+
+    pub fn iter(&self) -> impl Iterator<Item = (Position, &C)> {
+        self.cells.iter().enumerate().map(|pair| {
+            let row = (pair.0 / self.width) as i64;
+            let col = (pair.0 % self.width) as i64;
+            return (Position::new(row, col), pair.1);
+        })
     }
 }
 
@@ -277,6 +298,26 @@ mod tests {
         ));
         assert!(matches!(
             grid.set_cell_at(BBCell::On, Position::new(0, -1)),
+            Err(Error::OutOfBounds { .. })
+        ));
+    }
+
+    #[test]
+    fn cycle_cell_changes_only_that_cell() {
+        let mut grid = empty_grid(3, 2);
+
+        grid.cycle_cell_state_at(Position::new(1, 2)).unwrap();
+        assert_eq!(grid.to_string(), "...\n..#\n");
+        grid.cycle_cell_state_at(Position::new(1, 2)).unwrap();
+        assert_eq!(grid.to_string(), "...\n..o\n");
+    }
+
+    #[test]
+    fn cycle_cell_out_of_bounds() {
+        let mut grid = empty_grid(3, 2);
+
+        assert!(matches!(
+            grid.cycle_cell_state_at(Position::new(2, 0)),
             Err(Error::OutOfBounds { .. })
         ));
     }

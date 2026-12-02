@@ -62,4 +62,22 @@ impl Cell for GOLCell {
             Self::Dead => '.',
         }
     }
+
+    fn next_state(&self) -> Self {
+        match self {
+            Self::Dead => Self::Alive,
+            Self::Alive => Self::Dead,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn next_variant_switches_between_dead_and_alive() {
+        assert!(GOLCell::Dead.next_state() == GOLCell::Alive);
+        assert!(GOLCell::Alive.next_state() == GOLCell::Dead);
+    }
 }

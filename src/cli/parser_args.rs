@@ -16,11 +16,11 @@ pub struct Args {
     pub file_path: Option<PathBuf>,
 
     /// Grid width
-    #[arg(long, default_value_t = 180)]
+    #[arg(long, default_value_t = 90)]
     pub width: usize,
 
     /// Grid height
-    #[arg(long, default_value_t = 50)]
+    #[arg(long, default_value_t = 25)]
     pub height: usize,
 
     /// What lies beyond the edges of the grid

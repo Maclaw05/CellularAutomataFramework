@@ -1,4 +1,4 @@
-use crate::proj_core::{Error, Grid, cell::Cell, rule::Rule};
+use crate::proj_core::{Error, Grid, Position, cell::Cell, rule::Rule};
 
 pub struct Simulation<C: Cell, R: Rule<C>> {
     grid: Grid<C>,
@@ -23,6 +23,11 @@ impl<C: Cell, R: Rule<C>> Simulation<C, R> {
 
     pub fn grid(&self) -> &Grid<C> {
         &self.grid
+    }
+
+    /// Edits one cell by hand
+    pub fn cycle_cell_state_at(&mut self, pos: Position) -> Result<(), Error> {
+        self.grid.cycle_cell_state_at(pos)
     }
 
     pub fn generation_count(&self) -> u64 {
@@ -69,5 +74,14 @@ mod tests {
         simulation.step().unwrap();
         assert_eq!(simulation.generation_count(), 2);
         assert_eq!(simulation.grid().to_string(), BLINKER_VERTICAL);
+    }
+
+    #[test]
+    fn editing_a_cell_does_not_count_as_a_generation() {
+        let mut simulation = blinker();
+
+        simulation.cycle_cell_state_at(Position::new(0, 0)).unwrap();
+        assert_eq!(simulation.generation_count(), 0);
+        assert_eq!(simulation.grid().to_string(), "##.\n.#.\n.#.\n");
     }
 }
