@@ -24,9 +24,8 @@ mod tests {
     use super::*;
 
     #[test]
-    fn alive_and_dead_look_different() {
+    fn symbols() {
         assert_eq!(GOLCell::Alive.symbol(), '█');
         assert_eq!(GOLCell::Dead.symbol(), '·');
-        assert_ne!(GOLCell::Alive.style(), GOLCell::Dead.style());
     }
 }

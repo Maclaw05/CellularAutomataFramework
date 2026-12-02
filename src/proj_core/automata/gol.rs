@@ -76,8 +76,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn next_variant_switches_between_dead_and_alive() {
-        assert!(GOLCell::Dead.next_state() == GOLCell::Alive);
-        assert!(GOLCell::Alive.next_state() == GOLCell::Dead);
+    fn rule() {
+        let (alive, dead) = (GOLCell::Alive, GOLCell::Dead);
+
+        assert!(GOLRule.get_next_state(&dead, &[&alive, &alive, &alive]) == alive);
+        assert!(GOLRule.get_next_state(&alive, &[&alive, &alive]) == alive);
+        assert!(GOLRule.get_next_state(&alive, &[&alive]) == dead);
     }
 }

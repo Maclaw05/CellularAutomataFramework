@@ -37,3 +37,13 @@ impl std::ops::Add for Position {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wrap_goes_around_the_grid() {
+        assert_eq!(Position::new(-1, 3).wrap(3, 2), Position::new(1, 0));
+    }
+}

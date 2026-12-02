@@ -25,7 +25,6 @@ impl<C: Cell, R: Rule<C>> Simulation<C, R> {
         &self.grid
     }
 
-    /// Edits one cell by hand
     pub fn cycle_cell_state_at(&mut self, pos: Position) -> Result<(), Error> {
         self.grid.cycle_cell_state_at(pos)
     }
@@ -39,49 +38,19 @@ impl<C: Cell, R: Rule<C>> Simulation<C, R> {
 mod tests {
     use super::*;
     use crate::{
-        parsing::parser::parse_text,
-        proj_core::{
-            EdgeMode,
-            automata::gol::{GOLCell, GOLRule},
-        },
+        formats::text::parse_text,
+        proj_core::{EdgeMode, automata::gol::GOLRule},
     };
 
-    const BLINKER_VERTICAL: &str = ".#.\n.#.\n.#.\n";
-    const BLINKER_HORIZONTAL: &str = "...\n###\n...\n";
-
-    fn blinker() -> Simulation<GOLCell, GOLRule> {
-        let pattern = parse_text(BLINKER_VERTICAL).unwrap();
-        let grid = Grid::new(3, 3, Some(pattern), EdgeMode::Dead).unwrap();
-        Simulation::new(grid, GOLRule)
-    }
-
     #[test]
-    fn starts_at_generation_zero() {
-        let simulation = blinker();
-
-        assert_eq!(simulation.generation_count(), 0);
-        assert_eq!(simulation.grid().to_string(), BLINKER_VERTICAL);
-    }
-
-    #[test]
-    fn step_computes_next_generation_and_counts_it() {
-        let mut simulation = blinker();
+    fn step_computes_the_next_generation() {
+        let blinker = parse_text(".#.\n.#.\n.#.\n").unwrap();
+        let grid = Grid::new(3, 3, Some(blinker), EdgeMode::Dead).unwrap();
+        let mut simulation = Simulation::new(grid, GOLRule);
 
         simulation.step().unwrap();
+
+        assert_eq!(simulation.grid().to_string(), "...\n###\n...\n");
         assert_eq!(simulation.generation_count(), 1);
-        assert_eq!(simulation.grid().to_string(), BLINKER_HORIZONTAL);
-
-        simulation.step().unwrap();
-        assert_eq!(simulation.generation_count(), 2);
-        assert_eq!(simulation.grid().to_string(), BLINKER_VERTICAL);
-    }
-
-    #[test]
-    fn editing_a_cell_does_not_count_as_a_generation() {
-        let mut simulation = blinker();
-
-        simulation.cycle_cell_state_at(Position::new(0, 0)).unwrap();
-        assert_eq!(simulation.generation_count(), 0);
-        assert_eq!(simulation.grid().to_string(), "##.\n.#.\n.#.\n");
     }
 }

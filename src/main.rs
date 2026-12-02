@@ -4,9 +4,9 @@ mod tui;
 use std::{process::ExitCode, time::Duration};
 
 use clap::Parser;
-use cli::config::parse_args;
-use cli::parser_args::Args;
-use cli::parser_args::RuleEnum::{BB, GOL, Langton};
+use cli::Args;
+use cli::RuleEnum::{BB, GOL, Langton};
+use projekt_1::formats::parse_file;
 use projekt_1::proj_core::automata::bb::{BBCell, BBRule};
 use projekt_1::proj_core::automata::gol::{GOLCell, GOLRule};
 use projekt_1::proj_core::automata::langton::{LangtonCell, LangtonRule};
@@ -32,13 +32,16 @@ fn main() -> ExitCode {
 }
 
 fn run<C: CellView, R: Rule<C>>(rule: R, args: &Args) -> Result<(), Error> {
-    let (grid_args, simulation_args) = parse_args::<C>(args)?;
-
-    let (width, height, parsed_grid, edge_mode) = grid_args.into_tuple();
-    let grid = Grid::new(width, height, parsed_grid, edge_mode)?;
+    let rule_name = args.rule.to_string();
+    let pattern = args
+        .file_path
+        .as_deref()
+        .map(|path| parse_file::<C>(path, &rule_name))
+        .transpose()?;
+    let grid = Grid::new(args.width, args.height, pattern, args.edge_mode.into())?;
     let simulation = Simulation::new(grid, rule);
 
-    let (delay, steps) = simulation_args.into_tuple();
-    let mut app = App::new(simulation, Duration::from_millis(delay), steps);
+    let delay = Duration::from_millis(args.delay);
+    let mut app = App::new(simulation, delay, args.steps, rule_name);
     ratatui::run(|terminal| app.run(terminal))
 }

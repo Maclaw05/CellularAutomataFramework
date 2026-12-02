@@ -1,4 +1,4 @@
-use std::path::PathBuf;
+use std::{fmt, path::PathBuf};
 
 use clap::{Parser, ValueEnum};
 use projekt_1::proj_core::EdgeMode;
@@ -28,7 +28,7 @@ pub struct Args {
     pub edge_mode: EdgeModeEnum,
 
     /// Number of generations to simulate
-    #[arg(short, long, default_value_t = 100)]
+    #[arg(short, long, default_value_t = 1000)]
     pub steps: u64,
 
     /// Delay between frames in milliseconds
@@ -43,6 +43,17 @@ pub enum RuleEnum {
     Langton,
 }
 
+impl fmt::Display for RuleEnum {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        let name = match self {
+            RuleEnum::BB => "bb",
+            RuleEnum::GOL => "gol",
+            RuleEnum::Langton => "langton",
+        };
+        write!(f, "{name}")
+    }
+}
+
 #[derive(Debug, Copy, Clone, PartialEq, Eq, ValueEnum)]
 pub enum EdgeModeEnum {
     Dead,
@@ -54,6 +65,21 @@ impl From<EdgeModeEnum> for EdgeMode {
         match edge_mode {
             EdgeModeEnum::Dead => EdgeMode::Dead,
             EdgeModeEnum::Wrap => EdgeMode::Wrap,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn rule_names_are_the_ones_rule_takes() {
+        for rule in RuleEnum::value_variants() {
+            let name = rule.to_string();
+
+            assert_eq!(rule.to_possible_value().unwrap().get_name(), name);
+            assert_eq!(RuleEnum::from_str(&name, false), Ok(*rule));
         }
     }
 }

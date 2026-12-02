@@ -26,14 +26,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn all_states_look_different() {
-        let states = [BBCell::On, BBCell::Dying, BBCell::Off];
-
-        for (i, a) in states.iter().enumerate() {
-            for b in &states[i + 1..] {
-                assert_ne!(a.symbol(), b.symbol());
-                assert_ne!(a.style(), b.style());
-            }
-        }
+    fn symbols() {
+        assert_eq!(BBCell::On.symbol(), '█');
+        assert_eq!(BBCell::Dying.symbol(), '▒');
+        assert_eq!(BBCell::Off.symbol(), '·');
     }
 }

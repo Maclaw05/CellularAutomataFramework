@@ -40,3 +40,25 @@ impl Neighbourhood {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn neighbours_start_north_and_go_clockwise() {
+        let pos = Position::new(5, 5);
+        let von_neumann = [
+            Position::new(4, 5),
+            Position::new(5, 6),
+            Position::new(6, 5),
+            Position::new(5, 4),
+        ];
+
+        assert_eq!(
+            Neighbourhood::VonNeumann.get_neighbours_positions(pos),
+            von_neumann
+        );
+        assert_eq!(Neighbourhood::Moore.get_neighbours_positions(pos).len(), 8);
+    }
+}

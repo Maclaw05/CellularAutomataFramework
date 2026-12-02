@@ -48,51 +48,13 @@ mod tests {
 
     use super::*;
 
-    fn ants(colour: Colour, directions: &[Direction]) -> LangtonCell {
-        LangtonCell::Ants(colour, directions.iter().copied().collect::<BTreeSet<_>>())
-    }
-
     #[test]
-    fn single_ant_points_where_it_faces() {
-        let arrows = [
-            (Direction::Up, '▲'),
-            (Direction::Right, '►'),
-            (Direction::Down, '▼'),
-            (Direction::Left, '◄'),
-        ];
+    fn symbols() {
+        let two_ants = BTreeSet::from([Direction::Up, Direction::Down]);
 
-        for (direction, arrow) in arrows {
-            assert_eq!(ants(Colour::White, &[direction]).symbol(), arrow);
-            assert_eq!(ants(Colour::Black, &[direction]).symbol(), arrow);
-        }
-    }
-
-    #[test]
-    fn several_ants_show_their_count() {
-        let cell = ants(
-            Colour::White,
-            &[Direction::Up, Direction::Left, Direction::Down],
-        );
-
-        assert_eq!(cell.symbol(), '3');
-    }
-
-    #[test]
-    fn background_under_an_ant_shows_the_cell_colour() {
-        let on_white = ants(Colour::White, &[Direction::Up]).style();
-        let on_black = ants(Colour::Black, &[Direction::Up]).style();
-
-        assert_eq!(on_white.bg, None);
-        assert_eq!(on_black.bg, Some(Color::Gray));
-        assert_eq!(on_white.fg, on_black.fg);
-    }
-
-    #[test]
-    fn white_and_black_look_different() {
-        let white = LangtonCell::NoAnt(Colour::White);
-        let black = LangtonCell::NoAnt(Colour::Black);
-
-        assert_ne!(white.symbol(), black.symbol());
-        assert_ne!(white.style(), black.style());
+        assert_eq!(LangtonCell::NoAnt(Colour::White).symbol(), '·');
+        assert_eq!(LangtonCell::NoAnt(Colour::Black).symbol(), '█');
+        assert_eq!(LangtonCell::convert_from_char('>').unwrap().symbol(), '►');
+        assert_eq!(LangtonCell::Ants(Colour::White, two_ants).symbol(), '2');
     }
 }

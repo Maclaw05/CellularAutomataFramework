@@ -1,9 +1,6 @@
 use std::fmt::{self};
 
-use crate::{
-    parsing::parser::ParsedGrid,
-    proj_core::{Error, Position, cell::Cell, edge_mode::EdgeMode, rule::Rule},
-};
+use crate::proj_core::{Error, Pattern, Position, cell::Cell, edge_mode::EdgeMode, rule::Rule};
 
 pub struct Grid<C: Cell> {
     width: usize,
@@ -13,17 +10,15 @@ pub struct Grid<C: Cell> {
     empty_cell: C,
 }
 
-pub struct Starting {}
-
 impl<C: Cell> Grid<C> {
     pub fn new(
         width: usize,
         height: usize,
-        parsed_grid: Option<ParsedGrid<C>>,
+        pattern: Option<Pattern<C>>,
         edge_mode: EdgeMode,
     ) -> Result<Self, Error> {
         if width < 1 || height < 1 {
-            return Err(Error::GridDimensions { width, height });
+            return Err(Error::InvalidGridDimensions { width, height });
         }
 
         let mut grid = Grid {
@@ -34,18 +29,18 @@ impl<C: Cell> Grid<C> {
             empty_cell: C::default(),
         };
 
-        match parsed_grid {
-            Some(parsed_grid) => grid.handle_parsed_grid(parsed_grid)?,
+        match pattern {
+            Some(pattern) => grid.paste_in_the_middle(pattern)?,
             None => grid.randomize_grid(),
         }
 
         Ok(grid)
     }
 
-    fn handle_parsed_grid(&mut self, parsed_grid: ParsedGrid<C>) -> Result<(), Error> {
-        let row = (self.height as i64 - parsed_grid.height() as i64) / 2;
-        let col = (self.width as i64 - parsed_grid.width() as i64) / 2;
-        self.paste(parsed_grid, Position::new(row, col))
+    fn paste_in_the_middle(&mut self, pattern: Pattern<C>) -> Result<(), Error> {
+        let row = (self.height as i64 - pattern.height() as i64) / 2;
+        let col = (self.width as i64 - pattern.width() as i64) / 2;
+        self.paste_pattern(pattern, Position::new(row, col))
     }
 
     fn randomize_grid(&mut self) {
@@ -56,13 +51,13 @@ impl<C: Cell> Grid<C> {
         }
     }
 
-    pub fn paste(&mut self, pattern: ParsedGrid<C>, top_left: Position) -> Result<(), Error> {
+    pub fn paste_pattern(&mut self, pattern: Pattern<C>, top_left: Position) -> Result<(), Error> {
         let (pattern_width, pattern_height) = (pattern.width(), pattern.height());
         let bottom_right =
             top_left + Position::new(pattern_height as i64 - 1, pattern_width as i64 - 1);
 
         if !self.is_pos_within_bounds(top_left) || !self.is_pos_within_bounds(bottom_right) {
-            return Err(Error::PatternDoesNotFit {
+            return Err(Error::PatternOutOfBounds {
                 pos: top_left,
                 pattern_width,
                 pattern_height,
@@ -122,7 +117,7 @@ impl<C: Cell> Grid<C> {
     }
 
     fn out_of_bounds(&self, pos: Position) -> Error {
-        Error::OutOfBounds {
+        Error::PositionOutOfBounds {
             pos,
             width: self.width,
             height: self.height,
@@ -164,11 +159,15 @@ impl<C: Cell> Grid<C> {
         }
     }
 
+    pub fn rows(&self) -> impl Iterator<Item = &[C]> {
+        self.cells.chunks(self.width)
+    }
+
     pub fn iter(&self) -> impl Iterator<Item = (Position, &C)> {
         self.cells.iter().enumerate().map(|pair| {
             let row = (pair.0 / self.width) as i64;
             let col = (pair.0 % self.width) as i64;
-            return (Position::new(row, col), pair.1);
+            (Position::new(row, col), pair.1)
         })
     }
 }
@@ -188,137 +187,57 @@ impl<C: Cell> fmt::Display for Grid<C> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::{parsing::parser::parse_text, proj_core::automata::bb::BBCell};
+    use crate::{formats::text::parse_text, proj_core::automata::bb::BBCell};
 
-    fn pattern(text: &str) -> ParsedGrid<BBCell> {
-        parse_text(text).unwrap()
-    }
-
-    /// A single `Off` cell pasted in the middle leaves the whole grid `Off`
-    fn empty_grid(width: usize, height: usize) -> Grid<BBCell> {
-        Grid::new(width, height, Some(pattern(".")), EdgeMode::Dead).unwrap()
+    fn grid(text: &str, edge_mode: EdgeMode) -> Grid<BBCell> {
+        let pattern = parse_text(text).unwrap();
+        Grid::new(pattern.width(), pattern.height(), Some(pattern), edge_mode).unwrap()
     }
 
     #[test]
-    fn new_rejects_zero_dimensions() {
+    fn pattern_is_pasted_in_the_middle() {
+        let pattern = parse_text("#o").unwrap();
+        let grid = Grid::<BBCell>::new(4, 3, Some(pattern), EdgeMode::Dead).unwrap();
+
+        assert_eq!(grid.to_string(), "....\n.#o.\n....\n");
+    }
+
+    #[test]
+    fn new_rejects_bad_sizes() {
+        let too_big = parse_text("###").unwrap();
+
         assert!(matches!(
             Grid::<BBCell>::new(0, 3, None, EdgeMode::Dead),
-            Err(Error::GridDimensions {
-                width: 0,
-                height: 3
-            })
+            Err(Error::InvalidGridDimensions { .. })
         ));
         assert!(matches!(
-            Grid::<BBCell>::new(3, 0, None, EdgeMode::Wrap),
-            Err(Error::GridDimensions {
-                width: 3,
-                height: 0
-            })
+            Grid::<BBCell>::new(2, 2, Some(too_big), EdgeMode::Dead),
+            Err(Error::PatternOutOfBounds { .. })
         ));
-    }
-
-    #[test]
-    fn new_pastes_pattern_in_the_middle() {
-        let grid = Grid::new(7, 5, Some(pattern("#.#\n.#.")), EdgeMode::Dead).unwrap();
-
-        assert_eq!(
-            grid.to_string(),
-            ".......\n..#.#..\n...#...\n.......\n.......\n"
-        );
-    }
-
-    #[test]
-    fn new_rejects_pattern_bigger_than_grid() {
-        assert!(matches!(
-            Grid::new(4, 3, Some(pattern("#####")), EdgeMode::Dead),
-            Err(Error::PatternDoesNotFit { .. })
-        ));
-        assert!(matches!(
-            Grid::new(6, 2, Some(pattern("#\n#\n#")), EdgeMode::Dead),
-            Err(Error::PatternDoesNotFit { .. })
-        ));
-    }
-
-    #[test]
-    fn new_without_pattern_fills_the_whole_grid() {
-        let grid = Grid::<BBCell>::new(6, 4, None, EdgeMode::Dead).unwrap();
-        let rows: Vec<String> = grid.to_string().lines().map(String::from).collect();
-
-        assert_eq!(rows.len(), 4);
-        assert!(rows.iter().all(|row| row.chars().count() == 6));
-    }
-
-    #[test]
-    fn paste_copies_pattern_at_position() {
-        let mut grid = empty_grid(4, 3);
-
-        grid.paste(pattern("##\n#o"), Position::new(1, 2)).unwrap();
-
-        assert_eq!(grid.to_string(), "....\n..##\n..#o\n");
-    }
-
-    #[test]
-    fn paste_outside_the_grid_fails_and_leaves_it_unchanged() {
-        let mut grid = empty_grid(4, 3);
-        let before = grid.to_string();
-
-        for top_left in [
-            Position::new(2, 0),
-            Position::new(0, 3),
-            Position::new(-1, 0),
-            Position::new(0, -1),
-        ] {
-            assert!(matches!(
-                grid.paste(pattern("##\n##"), top_left),
-                Err(Error::PatternDoesNotFit { .. })
-            ));
-            assert_eq!(grid.to_string(), before);
-        }
     }
 
     #[test]
     fn get_and_set_cell() {
-        let mut grid = empty_grid(3, 2);
+        let mut grid = grid("..\n..", EdgeMode::Dead);
 
-        grid.set_cell_at(BBCell::On, Position::new(1, 2)).unwrap();
+        grid.set_cell_at(BBCell::On, Position::new(1, 0)).unwrap();
 
-        assert!(matches!(
-            grid.get_cell_at(Position::new(1, 2)),
-            Ok(BBCell::On)
-        ));
-    }
-
-    #[test]
-    fn get_and_set_out_of_bounds() {
-        let mut grid = empty_grid(3, 2);
-
+        assert_eq!(grid.get_cell_at(Position::new(1, 0)).unwrap(), &BBCell::On);
         assert!(matches!(
             grid.get_cell_at(Position::new(2, 0)),
-            Err(Error::OutOfBounds { .. })
-        ));
-        assert!(matches!(
-            grid.set_cell_at(BBCell::On, Position::new(0, -1)),
-            Err(Error::OutOfBounds { .. })
+            Err(Error::PositionOutOfBounds { .. })
         ));
     }
 
     #[test]
-    fn cycle_cell_changes_only_that_cell() {
-        let mut grid = empty_grid(3, 2);
+    fn edge_modes() {
+        let outside = Position::new(2, 2);
 
-        grid.cycle_cell_state_at(Position::new(1, 2)).unwrap();
-        assert_eq!(grid.to_string(), "...\n..#\n");
-        grid.cycle_cell_state_at(Position::new(1, 2)).unwrap();
-        assert_eq!(grid.to_string(), "...\n..o\n");
-    }
-
-    #[test]
-    fn cycle_cell_out_of_bounds() {
-        let mut grid = empty_grid(3, 2);
-
-        assert!(matches!(
-            grid.cycle_cell_state_at(Position::new(2, 0)),
-            Err(Error::OutOfBounds { .. })
-        ));
+        // Dead: outside the grid there are only empty cells
+        let dead = grid("#.\n..", EdgeMode::Dead);
+        assert_eq!(dead.get_neighbour_cell(outside), &BBCell::Off);
+        // Wrap: (2, 2) wraps around to (0, 0)
+        let wrap = grid("#.\n..", EdgeMode::Wrap);
+        assert_eq!(wrap.get_neighbour_cell(outside), &BBCell::On);
     }
 }

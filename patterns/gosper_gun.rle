@@ -1,0 +1,6 @@
+#N Gosper glider gun
+#O Bill Gosper
+#C A period 30 glider gun, the first known gun.
+x = 36, y = 9, rule = gol
+24.#$22.#.#$12.2#6.2#12.2#$11.#3.#4.2#12.2#$2#8.#5.#3.2#$2#8.#3.#.2#4.
+#.#$10.#5.#7.#$11.#3.#$12.2#!

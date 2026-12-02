@@ -215,25 +215,19 @@ mod tests {
     use super::*;
 
     #[test]
-    fn next_variant_follows_the_pattern_file_symbols() {
-        let mut cell = LangtonCell::default();
-        let mut symbols = String::new();
-        for _ in 0..10 {
-            symbols.push(cell.convert_to_char());
-            cell = cell.next_state();
-        }
+    fn rule() {
+        let white = LangtonCell::NoAnt(Colour::White);
+        let ant_up = LangtonCell::single_ant(Colour::White, Direction::Up);
 
-        assert_eq!(symbols, ".#^>v<NESW");
-        assert_eq!(cell, LangtonCell::default());
-    }
-
-    #[test]
-    fn next_variant_of_several_ants_keeps_only_the_colour() {
-        let cell = LangtonCell::Ants(
-            Colour::Black,
-            BTreeSet::from([Direction::Up, Direction::Down]),
+        // on a white cell the ant turns right, so the cell to its right takes it
+        assert_eq!(
+            LangtonRule.get_next_state(&white, &[&white, &white, &white, &ant_up]),
+            LangtonCell::single_ant(Colour::White, Direction::Right)
         );
-
-        assert_eq!(cell.next_state(), LangtonCell::NoAnt(Colour::Black));
+        // the cell it leaves changes its colour
+        assert_eq!(
+            LangtonRule.get_next_state(&ant_up, &[&white; 4]),
+            LangtonCell::NoAnt(Colour::Black)
+        );
     }
 }

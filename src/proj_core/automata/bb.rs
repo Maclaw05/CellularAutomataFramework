@@ -76,9 +76,12 @@ mod tests {
     use super::*;
 
     #[test]
-    fn next_variant_goes_off_on_dying_and_back() {
-        assert_eq!(BBCell::Off.next_state(), BBCell::On);
-        assert_eq!(BBCell::On.next_state(), BBCell::Dying);
-        assert_eq!(BBCell::Dying.next_state(), BBCell::Off);
+    fn rule() {
+        let (on, off, dying) = (BBCell::On, BBCell::Off, BBCell::Dying);
+
+        assert_eq!(BBRule.get_next_state(&off, &[&on, &on]), on);
+        assert_eq!(BBRule.get_next_state(&off, &[&on, &dying]), off);
+        assert_eq!(BBRule.get_next_state(&on, &[]), dying);
+        assert_eq!(BBRule.get_next_state(&dying, &[]), off);
     }
 }
