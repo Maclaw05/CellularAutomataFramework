@@ -1,4 +1,4 @@
-use projekt_1::proj_core::automata::bb::BBCell;
+use cellular_automata_framework::proj_core::automata::bb::BBCell;
 use ratatui::style::{Color, Style};
 
 use super::CellView;

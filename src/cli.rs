@@ -1,7 +1,7 @@
 use std::{fmt, path::PathBuf};
 
+use cellular_automata_framework::proj_core::EdgeMode;
 use clap::{Parser, ValueEnum};
-use projekt_1::proj_core::EdgeMode;
 
 /// Cellular automata simulator
 #[derive(Parser, Debug)]

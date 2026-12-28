@@ -2,7 +2,7 @@ mod bb;
 mod gol;
 mod langton;
 
-use projekt_1::proj_core::cell::Cell;
+use cellular_automata_framework::proj_core::cell::Cell;
 use ratatui::style::Style;
 
 pub trait CellView: Cell {

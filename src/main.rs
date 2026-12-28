@@ -3,15 +3,15 @@ mod tui;
 
 use std::{process::ExitCode, time::Duration};
 
+use cellular_automata_framework::formats::parse_file;
+use cellular_automata_framework::proj_core::automata::bb::{BBCell, BBRule};
+use cellular_automata_framework::proj_core::automata::gol::{GOLCell, GOLRule};
+use cellular_automata_framework::proj_core::automata::langton::{LangtonCell, LangtonRule};
+use cellular_automata_framework::proj_core::simulation::Simulation;
+use cellular_automata_framework::proj_core::{Error, Grid, rule::Rule};
 use clap::Parser;
 use cli::Args;
 use cli::RuleEnum::{BB, GOL, Langton};
-use projekt_1::formats::parse_file;
-use projekt_1::proj_core::automata::bb::{BBCell, BBRule};
-use projekt_1::proj_core::automata::gol::{GOLCell, GOLRule};
-use projekt_1::proj_core::automata::langton::{LangtonCell, LangtonRule};
-use projekt_1::proj_core::simulation::Simulation;
-use projekt_1::proj_core::{Error, Grid, rule::Rule};
 use tui::{app::App, cell_view::CellView};
 
 fn main() -> ExitCode {

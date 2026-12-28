@@ -1,4 +1,4 @@
-use projekt_1::proj_core::{
+use cellular_automata_framework::proj_core::{
     automata::langton::{Colour, Direction, LangtonCell},
     cell::Cell,
 };

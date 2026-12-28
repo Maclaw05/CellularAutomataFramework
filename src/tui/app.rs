@@ -4,16 +4,16 @@ use std::{
     time::{Duration, Instant},
 };
 
+use cellular_automata_framework::{
+    formats::rle::save_rle,
+    proj_core::{Error, rule::Rule, simulation::Simulation},
+};
 use crossterm::{
     event::{
         self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEvent, KeyModifiers,
         MouseButton, MouseEvent, MouseEventKind,
     },
     execute,
-};
-use projekt_1::{
-    formats::rle::save_rle,
-    proj_core::{Error, rule::Rule, simulation::Simulation},
 };
 use ratatui::{
     DefaultTerminal,
@@ -294,7 +294,7 @@ mod tests {
     use std::{env, fs};
 
     use super::*;
-    use projekt_1::proj_core::{
+    use cellular_automata_framework::proj_core::{
         EdgeMode, Grid,
         automata::gol::{GOLCell, GOLRule},
     };
@@ -356,7 +356,10 @@ mod tests {
     #[test]
     fn ctrl_s_saves_the_grid() {
         let mut app = app(10);
-        let path = env::temp_dir().join(format!("projekt_1_test_{}.rle", std::process::id()));
+        let path = env::temp_dir().join(format!(
+            "cellular_automata_framework_test_{}.rle",
+            std::process::id()
+        ));
 
         send(&mut app, KeyCode::Char('s'), KeyModifiers::CONTROL);
         for c in path.to_str().unwrap().chars() {

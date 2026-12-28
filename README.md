@@ -3,12 +3,26 @@
 A framework for cellular automata, generic over the cell type and the rule, with a terminal app (TUI) that runs it.
 Included automata: Game of Life, Brian's Brain and Langton's Ant.
 
+## Demo
+
+### Game of Life
+
+![Game of Life running in the terminal](docs/gol.gif)
+
+### Brian's Brain
+
+![Brian's Brain running in the terminal](docs/bb.gif)
+
+### Langton's Ant
+
+![Langton's Ant running in the terminal](docs/langton.gif)
+
 ## Running
 
 ```bash
-cargo run -- --rule gol --file-path patterns/gol_showcase.txt
-cargo run -- -r langton -f patterns/langton_showcase.txt -d 50
-cargo run -- -r bb --width 60 --height 20 --edge-mode wrap
+cargo run --release -- --rule gol --file-path patterns/gol_showcase.txt --steps 100 --delay 100
+cargo run --release -- -r bb --width 60 --height 20 --edge-mode wrap --delay 50 --steps 100
+cargo run --release -- -r langton -f patterns/langton_showcase.txt -d 50
 ```
 
 | Option              | Default | Description                                       |
@@ -43,15 +57,6 @@ Every line is a row and every character is a cell. RLE files (`.rle`) use the sa
 | Langton's Ant | `.` white, `#` black, `^ > v <` ant on white, `N E S W` ant on black        |
 
 `patterns/` contains a showcase for each automaton (`*_showcase.txt`, 90×25) and the Gosper glider gun in RLE.
-
-## Beyond the Specification
-
-- **RLE.** The header is `x = <width>, y = <height>`, optionally followed by `, rule = <rule>`. If a rule is given, it must match `--rule`. Lines starting with `#` before the header are comments. Cells use the symbols above, not RLE's usual `b`/`o`.
-- **Saving.** `Ctrl+s` asks for a file name in the side panel, and `Enter` saves the current grid as RLE (`.rle` is added if missing). The simulation waits while you type, and errors are shown in the panel.
-- **Clicking** cycles a cell through the states in the order of the symbols in the table above. For Langton, clicking a cell with several ants leaves just its colour.
-- **Several ants in one cell.** When ants walk into the same cell at once, the cell keeps all of them and shows their count (`2`–`4`). The cell changes colour once when they leave. Such cells cannot be saved as RLE.
-- **Neighbour order** passed to a rule goes clockwise, starting from north: `N NE E SE S SW W NW` (Moore) and `N E S W` (von Neumann).
-- **Colours.** Each automaton has its own colours in the TUI.
 
 ## Structure
 
@@ -88,8 +93,12 @@ src/
 | `formats/`     | Turns text into a `Pattern` and a `Grid` back into RLE. Depends only on `proj_core`.                |
 | `cli.rs`, `tui/` | The app part (modules of `main.rs`): parsing arguments, the main loop and drawing.                |
 
-Libraries: `clap`, `rand`, `thiserror`, `ratatui`, `crossterm`.
+## Libraries
 
-## Favourite Module
-
-`tui/grid_view.rs`. Its implementation isn't complicated: it draws a frame, centres the cells inside it and puts each cell's symbol and colour into the buffer. Yet it gives really nice results, since every automaton looks good on screen without any extra code. It also remembers where the cells were drawn, so a click can be mapped back to a cell.
+| Library     | Used for                                              |
+| ----------- | ----------------------------------------------------- |
+| `ratatui`   | drawing the terminal interface                        |
+| `crossterm` | keyboard and mouse input                              |
+| `clap`      | parsing command-line options                          |
+| `rand`      | random starting grid when no pattern file is given    |
+| `thiserror` | the `Error` enum                                      |

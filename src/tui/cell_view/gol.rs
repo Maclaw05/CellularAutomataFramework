@@ -1,4 +1,4 @@
-use projekt_1::proj_core::automata::gol::GOLCell;
+use cellular_automata_framework::proj_core::automata::gol::GOLCell;
 use ratatui::style::{Color, Style};
 
 use super::CellView;

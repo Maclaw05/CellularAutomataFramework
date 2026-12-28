@@ -1,4 +1,4 @@
-use projekt_1::proj_core::{Grid, Position};
+use cellular_automata_framework::proj_core::{Grid, Position};
 use ratatui::{
     buffer::Buffer,
     layout::{Constraint::Length, Rect},
@@ -79,7 +79,7 @@ fn to_u16(value: usize) -> u16 {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use projekt_1::{
+    use cellular_automata_framework::{
         formats::text::parse_text,
         proj_core::{EdgeMode, automata::gol::GOLCell},
     };
